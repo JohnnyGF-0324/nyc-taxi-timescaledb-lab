@@ -1,0 +1,18 @@
+# Local credentials and PostgreSQL client settings
+.env
+.env.*
+!.env.example
+.pgpass
+pgpass.conf
+*.key
+
+# Database backups, downloaded taxi data, and local volumes
+*.dump
+*.backup
+*.tar
+*.tar.gz
+*.csv
+nyc_data*.sql
+data/
+pgdata/
+grafana-data/
