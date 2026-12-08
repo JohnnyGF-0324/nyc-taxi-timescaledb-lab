@@ -13,6 +13,10 @@ I imported **10,906,860 rides** into a TimescaleDB hypertable on my Windows Thin
 
 The heatmap query returns up to 500 grouped points in time order. It shows where qualifying pickups cluster within those results. The daily panel counts every matching ride.
 
+## Import the saved Grafana dashboards
+
+Download [NYC Taxi Rides](dashboards/daily-rides.json) and [NYC Taxi Pickup Heatmap](dashboards/pickup-heatmap.json) using GitHub’s **Download raw file** button. These are Grafana dashboard schema v2 exports. In a compatible Grafana instance, open **Dashboards → New → Import**, upload one JSON file at a time, and select the corresponding PostgreSQL data source. Use the PostGIS-enabled database for the heatmap. If Grafana prompts for a data source in the panel editor, select it there and save. Choose a January 2016 time window to view the imported rides.
+
 ## A dashboard that ignored its time picker
 
 Changing the dates in Grafana initially left the heatmap unchanged. The SQL had a fixed six-hour window on January 1, 2016. I replaced that condition with Grafana’s `$__timeFilter(pickup_datetime)` and kept the distance filters. To verify the fix, I switched from January 1–2 to January 15–16 and checked that the timestamps in Table view moved into the second window.
