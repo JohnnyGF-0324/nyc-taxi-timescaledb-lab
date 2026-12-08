@@ -11,22 +11,25 @@ ORDER BY name;
 
 ## Backup and restore
 
-These PowerShell commands assume the two lab containers are running, each with a separate data volume. The target starts with a fresh `monitor_lab` database and TimescaleDB enabled. Run each command separately and check its result before continuing.
+These PowerShell commands assume the two lab containers are running, each with a separate data volume. The target starts with a fresh `monitor_lab` database and TimescaleDB enabled. Set the two variables to your container names and use the same PowerShell session throughout. Run each command separately and check its result before continuing.
 
 ```powershell
-docker exec joao-timescale-lab pg_dump -U postgres -d monitor_lab -Fc -f /tmp/monitor_lab.dump
-docker cp joao-timescale-lab:/tmp/monitor_lab.dump ./monitor_lab.dump
-docker cp ./monitor_lab.dump joao-timescale-restore:/tmp/monitor_lab.dump
-docker exec joao-timescale-restore psql -U postgres -d monitor_lab -c "CREATE ROLE grafana_reader LOGIN;"
-docker exec joao-timescale-restore psql -U postgres -d monitor_lab -c "SELECT timescaledb_pre_restore();"
-docker exec joao-timescale-restore pg_restore -U postgres -d monitor_lab --exit-on-error --verbose /tmp/monitor_lab.dump
+$SourceContainer = 'joao-timescale-lab'
+$RestoreContainer = 'joao-timescale-restore'
+
+docker exec $SourceContainer pg_dump -U postgres -d monitor_lab -Fc -f /tmp/monitor_lab.dump
+docker cp "${SourceContainer}:/tmp/monitor_lab.dump" ./monitor_lab.dump
+docker cp ./monitor_lab.dump "${RestoreContainer}:/tmp/monitor_lab.dump"
+docker exec $RestoreContainer psql -U postgres -d monitor_lab -c "CREATE ROLE grafana_reader LOGIN;"
+docker exec $RestoreContainer psql -U postgres -d monitor_lab -c "SELECT timescaledb_pre_restore();"
+docker exec $RestoreContainer pg_restore -U postgres -d monitor_lab --exit-on-error --verbose /tmp/monitor_lab.dump
 ```
 
 Immediately after `pg_restore`, check `$LASTEXITCODE`. The lab returned 0. Complete the restore on the target and verify its ride count:
 
 ```powershell
-docker exec joao-timescale-restore psql -U postgres -d monitor_lab -c "SELECT timescaledb_post_restore();"
-docker exec joao-timescale-restore psql -U postgres -d monitor_lab -c "SELECT count(*) FROM public.rides;"
+docker exec $RestoreContainer psql -U postgres -d monitor_lab -c "SELECT timescaledb_post_restore();"
+docker exec $RestoreContainer psql -U postgres -d monitor_lab -c "SELECT count(*) FROM public.rides;"
 ```
 
 The count matched the original import of **10,906,860**. This verifies the table total. The dump included table grants, and creating the cluster-level login before restoring allowed PostgreSQL to apply the grant on `rides`. Set the login password interactively with `\password grafana_reader` in the target database.
